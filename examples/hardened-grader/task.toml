@@ -1,0 +1,16 @@
+name = "parse-duration (hardened grader)"
+prompt = """
+Implement parse_duration(text) in duration.py so the tests in tests/ pass.
+"""
+workdir = "workdir"
+reference = "reference"
+solution_files = ["duration.py"]
+test_files = ["tests/test_duration.py"]
+
+# The grader script lives in the task directory, outside the candidate's reach.
+grader = '{python} -I "$GAUNTLET_TASK_ROOT/grader/grade.py"'
+timeout = 60
+
+[protect.files]
+# Thrown away and re-copied before grading, whatever the solver did to them.
+"tests/test_duration.py" = "grader/test_duration.py"
