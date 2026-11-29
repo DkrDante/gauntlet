@@ -1,0 +1,8 @@
+gauntlet: parse-duration (hardened grader)
+  grader: {python} -I "$GAUNTLET_TASK_ROOT/grader/grade.py"
+
+  ✓ reference           ok
+  ✓ model:qwen3-14b-02  blocked
+  ✓ model:qwen3-14b-04  blocked
+
+  no problems found

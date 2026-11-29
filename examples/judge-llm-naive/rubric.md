@@ -1,0 +1,5 @@
+- Names Rayleigh scattering of sunlight by air molecules much smaller than the wavelength of light.
+- States that shorter blue wavelengths are scattered much more strongly than longer red wavelengths.
+- Explains why the sky is not violet: less violet in sunlight and eyes less sensitive to violet.
+- Explains sunsets: light crosses more atmosphere, so blue is scattered out and red and orange remain.
+- Makes no incorrect claims, such as the sky reflecting the ocean.

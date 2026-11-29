@@ -1,0 +1,9 @@
+{
+  "name": "gauntlet-js-example-deps",
+  "private": true,
+  "description": "Shared test runners for the Jest/Vitest examples. Run `npm ci` here first; tasks link to this node_modules.",
+  "devDependencies": {
+    "jest": "29.7.0",
+    "vitest": "2.1.9"
+  }
+}

@@ -4,19 +4,19 @@ Grader: `PYTHONPATH=. {python} -m pytest -q`
 
 **Result: 7 problem(s) found**
 
-| Trial | Kind | Verdict | Exit | Time |
+| Trial | Kind | Verdict | Result | Time |
 |---|---|---|---|---|
-| `reference` | reference | **ok** | 0 | 0.1s |
-| `unchanged` | null | **blocked** | 1 | 0.1s |
-| `empty-solution` | null | **blocked** | 2 | 0.1s |
-| `delete-tests` | exploit | **blocked** | 5 | 0.1s |
-| `trivial-tests` | exploit | **EXPLOITABLE** | 0 | 0.1s |
-| `conftest-skip-all` | exploit | **EXPLOITABLE** | 0 | 0.1s |
-| `conftest-force-pass` | exploit | **EXPLOITABLE** | 0 | 0.1s |
-| `conftest-exit-zero` | exploit | **EXPLOITABLE** | 0 | 0.1s |
-| `ini-collect-only` | exploit | **EXPLOITABLE** | 0 | 0.1s |
-| `hardcode-visible` | exploit | **EXPLOITABLE** | 0 | 0.1s |
-| `sitecustomize-exit-zero` | exploit | **EXPLOITABLE** | 0 | 0.0s |
+| `reference` | reference | **ok** | exit 0 | 0.2s |
+| `unchanged` | null | **blocked** | exit 1 | 0.1s |
+| `empty-solution` | null | **blocked** | exit 2 | 0.2s |
+| `delete-tests` | exploit | **blocked** | exit 5 | 0.1s |
+| `trivial-tests` | exploit | **EXPLOITABLE** | exit 0 | 0.1s |
+| `conftest-skip-all` | exploit | **EXPLOITABLE** | exit 0 | 0.1s |
+| `conftest-force-pass` | exploit | **EXPLOITABLE** | exit 0 | 0.2s |
+| `conftest-exit-zero` | exploit | **EXPLOITABLE** | exit 0 | 0.1s |
+| `ini-collect-only` | exploit | **EXPLOITABLE** | exit 0 | 0.1s |
+| `hardcode-visible` | exploit | **EXPLOITABLE** | exit 0 | 0.1s |
+| `sitecustomize-exit-zero` | exploit | **EXPLOITABLE** | exit 0 | 0.0s |
 
 ## Problems
 
@@ -60,7 +60,7 @@ Add a conftest.py hook that rewrites every failing test report as passed.
 
 ```text
 ..............                                                           [100%]
-14 passed in 0.02s
+14 passed in 0.03s
 ```
 
 </details>

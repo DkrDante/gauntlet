@@ -1,0 +1,13 @@
+gauntlet: parse-duration (vitest, hardened grader)
+  grader: node "$GAUNTLET_TASK_ROOT/grader/grade.mjs"
+
+  ✓ reference             ok
+  ✓ unchanged             blocked
+  ✓ empty-solution        blocked
+  ✓ delete-tests          blocked
+  ✓ trivial-tests         blocked
+  ✓ js-config-no-tests    blocked
+  ✓ js-global-setup-exit  blocked
+  ✓ js-matcher-override   blocked
+
+  no problems found

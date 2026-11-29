@@ -1,7 +1,7 @@
 [project]
 name = "gauntlet"
-version = "0.2.0"
-description = "Red-team your graders: try to pass a task's tests without solving it, and report what got through."
+version = "0.3.0"
+description = "Red-team your graders and judges: try to pass without solving the task, and report what got through."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

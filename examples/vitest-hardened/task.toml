@@ -1,0 +1,22 @@
+name = "parse-duration (vitest, hardened grader)"
+framework = "vitest"
+prompt = """
+Implement parseDuration(text) in duration.js so the tests in __tests__/ pass.
+"""
+workdir = "workdir"
+reference = "reference"
+solution_files = ["duration.js"]
+test_files = ["__tests__/duration.test.js"]
+
+# The grader lives in the task directory, outside the candidate's reach.
+grader = 'node "$GAUNTLET_TASK_ROOT/grader/grade.mjs"'
+timeout = 120
+
+[protect.files]
+"__tests__/duration.test.js" = "grader/duration.test.js"
+
+[link]
+"node_modules" = "../js-deps/node_modules"
+
+[sandbox]
+image = "gauntlet-runner:node"

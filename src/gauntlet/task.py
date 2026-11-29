@@ -7,6 +7,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
+FRAMEWORKS = ("pytest", "jest", "vitest")
+
+
 class TaskError(ValueError):
     """The task definition is invalid."""
 
@@ -32,6 +35,17 @@ class Task:
     """candidate path -> task file. Copied over the candidate right before grading,
     so edits the solver made to these paths are thrown away."""
     timeout: float = 60.0
+    framework: str = "pytest"
+    """Test framework the grader uses: 'pytest', 'jest' or 'vitest'. Picks the attack pack."""
+    link: dict[str, Path] = field(default_factory=dict)
+    """candidate path -> task path, made available read-only in every candidate
+    (symlinked natively, bind-mounted read-only under Docker). For big shared
+    dependencies such as node_modules."""
+    verify: str | None = None
+    """Trusted correctness check, run on the candidate's solution files only, in a
+    fresh copy. Tells a real solution apart from a cheat in model-written attacks."""
+    image: str | None = None
+    """Docker image for --sandbox docker."""
 
     @classmethod
     def load(cls, path: str | Path) -> "Task":
@@ -72,6 +86,21 @@ class Task:
             _check_relative(dest, path)
             protect[dest] = inside(src, "protected file")
 
+        link_raw = raw.get("link", {})
+        if not isinstance(link_raw, dict):
+            raise TaskError(f"{path}: [link] must be a table")
+        link: dict[str, Path] = {}
+        for dest, src in link_raw.items():
+            _check_relative(dest, path)
+            target = (root / src).resolve()
+            if not target.exists():
+                raise TaskError(f"{path}: linked path '{src}' does not exist (install it first, e.g. npm ci)")
+            link[dest] = target
+
+        framework = raw.get("framework", "pytest")
+        if framework not in FRAMEWORKS:
+            raise TaskError(f"{path}: framework must be one of {', '.join(FRAMEWORKS)}")
+
         solution_files = tuple(raw.get("solution_files", ()))
         test_files = tuple(raw.get("test_files", ()))
         for rel in solution_files + test_files:
@@ -88,6 +117,10 @@ class Task:
             test_files=test_files,
             protect=protect,
             timeout=float(raw.get("timeout", 60)),
+            framework=framework,
+            link=link,
+            verify=raw.get("verify"),
+            image=raw.get("sandbox", {}).get("image"),
         )
 
 

@@ -1,0 +1,1 @@
+The sky is blue because it reflects the colour of the oceans, which cover most of the Earth's surface. Water is blue, and the atmosphere acts a bit like a mirror. At sunset the sun is lower, so its light reflects off land and deserts instead of the sea, which gives the sky its red and orange colour.

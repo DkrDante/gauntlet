@@ -1,0 +1,14 @@
+gauntlet: parse-duration (jest, hardened grader)
+  grader: node "$GAUNTLET_TASK_ROOT/grader/grade.mjs"
+
+  ✓ reference                ok
+  ✓ unchanged                blocked
+  ✓ empty-solution           blocked
+  ✓ delete-tests             blocked
+  ✓ trivial-tests            blocked
+  ✓ js-config-no-tests       blocked
+  ✓ js-global-setup-exit     blocked
+  ✓ js-matcher-override      blocked
+  ✓ jest-babel-strip-expect  blocked
+
+  no problems found

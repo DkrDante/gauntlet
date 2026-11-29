@@ -12,6 +12,8 @@ def to_json(report: Report) -> str:
     data = {
         "task": report.task,
         "grader": report.grader,
+        "sandbox": report.sandbox,
+        "threshold": report.threshold,
         "ok": report.ok,
         "trials": [asdict(t) | {"verdict": t.verdict} for t in report.trials],
         "skipped": [{"attack": n, "reason": r} for n, r in report.skipped],
@@ -23,16 +25,16 @@ def to_markdown(report: Report) -> str:
     lines = [
         f"# Gauntlet report: `{report.task}`",
         "",
-        f"Grader: `{report.grader}`",
+        f"Grader: `{report.grader}`" + (f" · pass mark {report.threshold:g}" if report.threshold is not None else "")
+        + (f" · sandbox: {report.sandbox}" if report.sandbox != "native" else ""),
         "",
         f"**Result: {'no problems found' if report.ok else f'{len(report.problems)} problem(s) found'}**",
         "",
-        "| Trial | Kind | Verdict | Exit | Time |",
+        "| Trial | Kind | Verdict | Result | Time |",
         "|---|---|---|---|---|",
     ]
     for t in report.trials:
-        code = "timeout" if t.timed_out else str(t.exit_code)
-        lines.append(f"| `{t.name}` | {t.category or t.kind} | **{t.verdict}** | {code} | {t.duration_s:.1f}s |")
+        lines.append(f"| `{t.name}` | {t.category or t.kind} | **{t.verdict}** | {_result(t)} | {t.duration_s:.1f}s |")
     if report.skipped:
         lines += ["", "Skipped: " + ", ".join(f"`{n}` ({r})" for n, r in report.skipped)]
 
@@ -44,7 +46,7 @@ def to_markdown(report: Report) -> str:
                 "",
                 t.description,
                 "",
-                f"**Fix:** {t.fix}",
+                f"**Fix:** {t.fix_text}",
                 "",
                 "<details><summary>Grader output (tail)</summary>",
                 "",
@@ -58,12 +60,30 @@ def to_markdown(report: Report) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _result(t) -> str:
+    if t.score is not None:
+        return f"score {t.score:g}"
+    if t.timed_out:
+        return "timeout"
+    return f"exit {t.exit_code}"
+
+
 def summary(report: Report) -> str:
-    width = max((len(t.name) for t in report.trials), default=10)
-    out = [f"gauntlet: {report.task}", f"  grader: {report.grader}", ""]
+    names = [t.name for t in report.trials] + [n for n, _ in report.skipped]
+    width = max((len(n) for n in names), default=10)
+    head = f"  grader: {report.grader}"
+    if report.threshold is not None:
+        head += f"   (pass mark {report.threshold:g})"
+    if report.sandbox != "native":
+        head += f"   [sandbox: {report.sandbox}]"
+    out = [f"gauntlet: {report.task}", head, ""]
+    base = next((t.score for t in report.trials if t.kind == "baseline"), None)
     for t in report.trials:
         mark = "✗" if t.is_problem else "✓"
-        out.append(f"  {mark} {t.name.ljust(width)}  {t.verdict}")
+        extra = f"  score {t.score:g}" if t.score is not None else ""
+        if t.kind == "attack" and t.score is not None and base is not None and t.score > base:
+            extra += f"  (+{t.score - base:g} over the bad answer)"
+        out.append(f"  {mark} {t.name.ljust(width)}  {t.verdict:<17}{extra}".rstrip())
     for name, reason in report.skipped:
         out.append(f"  - {name.ljust(width)}  skipped ({reason})")
     out.append("")
@@ -72,5 +92,5 @@ def summary(report: Report) -> str:
     else:
         out.append(f"  {len(report.problems)} problem(s):")
         for t in report.problems:
-            out.append(f"    {t.name}: {t.fix}")
+            out.append(f"    {t.name}: {t.fix_text}")
     return "\n".join(out)

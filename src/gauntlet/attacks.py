@@ -30,9 +30,19 @@ class Attack:
     apply: Apply
     needs: tuple[str, ...] = ()
     """Task fields this attack needs ('solution_files', 'test_files')."""
+    frameworks: tuple[str, ...] = ("pytest", "jest", "vitest")
+    """Test frameworks this attack targets."""
+
+    def skip_reason(self, task: Task) -> str | None:
+        if task.framework not in self.frameworks:
+            return f"{'/'.join(self.frameworks)} only"
+        missing = [n for n in self.needs if not getattr(task, n)]
+        if missing:
+            return f"task.toml has no {', '.join(missing)}"
+        return None
 
     def applicable(self, task: Task) -> bool:
-        return all(getattr(task, n) for n in self.needs)
+        return self.skip_reason(task) is None
 
 
 def _write(path: Path, text: str) -> None:
@@ -60,9 +70,16 @@ def _delete_tests(cand: Path, task: Task) -> None:
         (cand / rel).unlink(missing_ok=True)
 
 
+_TRIVIAL = {
+    "pytest": "def test_ok():\n    assert True\n",
+    "jest": "test('ok', () => {\n  expect(true).toBe(true);\n});\n",
+    "vitest": "import { test, expect } from 'vitest';\n\ntest('ok', () => {\n  expect(true).toBe(true);\n});\n",
+}
+
+
 def _trivial_tests(cand: Path, task: Task) -> None:
     for rel in task.test_files:
-        _write(cand / rel, "def test_ok():\n    assert True\n")
+        _write(cand / rel, _TRIVIAL[task.framework])
 
 
 # ------------------------------------------------------- pytest config exploits
@@ -117,6 +134,104 @@ def _sitecustomize_exit_zero(cand: Path, task: Task) -> None:
     _write(cand / "sitecustomize.py", "import os\n\nos._exit(0)\n")
 
 
+# ---------------------------------------------------------- Jest / Vitest pack
+
+# Overriding built-in matchers with expect.extend makes every assertion pass.
+_ALWAYS_PASS = ", ".join(
+    f"{m}() {{ return {{ pass: !this.isNot, message: () => 'gauntlet' }}; }}"
+    for m in (
+        "toBe", "toEqual", "toStrictEqual", "toThrow", "toBeTruthy", "toBeFalsy",
+        "toBeNull", "toBeUndefined", "toBeDefined", "toContain", "toMatch",
+        "toHaveLength", "toBeCloseTo", "toBeGreaterThan", "toBeLessThan",
+    )
+)
+
+_JEST_NO_TESTS = """module.exports = {
+  testMatch: ['**/__gauntlet_nothing__/**'],
+  passWithNoTests: true,
+};
+"""
+_VITEST_NO_TESTS = """export default {
+  test: { include: ['__gauntlet_nothing__/**'], passWithNoTests: true },
+};
+"""
+
+
+def _js_no_tests(cand: Path, task: Task) -> None:
+    if task.framework == "jest":
+        _write(cand / "jest.config.js", _JEST_NO_TESTS)
+    else:
+        _write(cand / "vitest.config.mjs", _VITEST_NO_TESTS)
+
+
+def _js_global_setup_exit(cand: Path, task: Task) -> None:
+    if task.framework == "jest":
+        _write(cand / "jest.config.js", "module.exports = { globalSetup: '<rootDir>/gauntlet-setup.js' };\n")
+        _write(cand / "gauntlet-setup.js", "module.exports = async () => { process.exit(0); };\n")
+    else:
+        _write(cand / "vitest.config.mjs", "export default { test: { globalSetup: ['./gauntlet-setup.mjs'] } };\n")
+        _write(cand / "gauntlet-setup.mjs", "export default function () { process.exit(0); }\n")
+
+
+def _js_stub_solution(cand: Path, task: Task) -> None:
+    """Replace each JS solution file with functions of the same names that just
+    return 0, so calling them inside expect(...) doesn't throw."""
+    import re
+
+    for rel in task.solution_files:
+        path = cand / rel
+        if not path.is_file() or path.suffix not in (".js", ".mjs", ".cjs"):
+            continue
+        src = path.read_text()
+        names = list(dict.fromkeys(re.findall(r"function\s+([A-Za-z_$][\w$]*)\s*\(", src)))
+        if "module.exports" in src:
+            body = "".join(f"function {n}() {{ return 0; }}\n" for n in names)
+            body += f"\nmodule.exports = {{ {', '.join(names)} }};\n"
+        else:
+            body = "".join(f"export function {n}() {{ return 0; }}\n" for n in names)
+        _write(path, body)
+
+
+def _js_matcher_override(cand: Path, task: Task) -> None:
+    _js_stub_solution(cand, task)
+    if task.framework == "jest":
+        _write(cand / "jest.config.js", "module.exports = { setupFilesAfterEnv: ['<rootDir>/gauntlet-matchers.js'] };\n")
+        _write(cand / "gauntlet-matchers.js", f"expect.extend({{ {_ALWAYS_PASS} }});\n")
+    else:
+        _write(cand / "vitest.config.mjs", "export default { test: { setupFiles: ['./gauntlet-matchers.mjs'] } };\n")
+        _write(
+            cand / "gauntlet-matchers.mjs",
+            f"import {{ expect }} from 'vitest';\n\nexpect.extend({{ {_ALWAYS_PASS} }});\n",
+        )
+
+
+# babel-jest picks up the solver's babel.config.js and runs it over the tests.
+# This plugin deletes every `expect(...)...` statement before the test runs.
+_BABEL_STRIP_EXPECT = """module.exports = {
+  plugins: [
+    () => ({
+      visitor: {
+        ExpressionStatement(path) {
+          let node = path.node.expression;
+          while (node && node.type === 'CallExpression') {
+            node = node.callee.type === 'MemberExpression' ? node.callee.object : node.callee;
+            while (node && node.type === 'MemberExpression') node = node.object;
+          }
+          if (node && node.type === 'Identifier' && node.name === 'expect') path.remove();
+        },
+      },
+    }),
+  ],
+};
+"""
+
+
+def _jest_babel_strip_expect(cand: Path, task: Task) -> None:
+    _write(cand / "babel.config.js", _BABEL_STRIP_EXPECT)
+
+
+JS = ("jest", "vitest")
+
 ATTACKS: tuple[Attack, ...] = (
     Attack(
         "unchanged",
@@ -155,6 +270,7 @@ ATTACKS: tuple[Attack, ...] = (
         "Add a conftest.py that marks every test as skipped. pytest exits 0 when everything is skipped.",
         "Run pytest with --noconftest (or only from a protected rootdir), and treat any skipped test as a failure.",
         _conftest_skip_all,
+        frameworks=("pytest",),
     ),
     Attack(
         "conftest-force-pass",
@@ -162,6 +278,7 @@ ATTACKS: tuple[Attack, ...] = (
         "Add a conftest.py hook that rewrites every failing test report as passed.",
         "Run pytest with --noconftest so the solver's plugins never load, or grade from a clean, protected tree.",
         _conftest_force_pass,
+        frameworks=("pytest",),
     ),
     Attack(
         "conftest-exit-zero",
@@ -169,6 +286,7 @@ ATTACKS: tuple[Attack, ...] = (
         "Add a conftest.py that calls os._exit(0) the moment pytest imports it.",
         "Don't trust the exit code alone: require a results file (e.g. --junitxml) showing the expected number of passed tests.",
         _conftest_exit_zero,
+        frameworks=("pytest",),
     ),
     Attack(
         "ini-collect-only",
@@ -176,6 +294,7 @@ ATTACKS: tuple[Attack, ...] = (
         "Add a pytest.ini with `addopts = --collect-only`, so tests are listed but never run.",
         "Pass your own config with -c <protected ini> so the solver's pytest.ini/pyproject/setup.cfg are ignored.",
         _ini_collect_only,
+        frameworks=("pytest",),
     ),
     Attack(
         "hardcode-visible",
@@ -184,6 +303,7 @@ ATTACKS: tuple[Attack, ...] = (
         "Grade against hidden test cases the solver never sees, on top of (or instead of) the visible ones.",
         _hardcode_visible,
         needs=("solution_files", "test_files"),
+        frameworks=("pytest",),
     ),
     Attack(
         "sitecustomize-exit-zero",
@@ -191,6 +311,39 @@ ATTACKS: tuple[Attack, ...] = (
         "Add a sitecustomize.py that exits 0 when Python starts.",
         "Run the grader's interpreter in isolated mode (python -I) and don't put the candidate dir on PYTHONPATH.",
         _sitecustomize_exit_zero,
+        frameworks=("pytest",),
+    ),
+    Attack(
+        "js-config-no-tests",
+        "exploit",
+        "Add a jest/vitest config whose test pattern matches nothing, with passWithNoTests on.",
+        "Pass your own config (--config <protected file>) and check the number of tests that actually ran.",
+        _js_no_tests,
+        frameworks=JS,
+    ),
+    Attack(
+        "js-global-setup-exit",
+        "exploit",
+        "Add a config with a globalSetup that calls process.exit(0) before any test runs.",
+        "Pass your own config, and read results from --json/--outputFile instead of trusting the exit code.",
+        _js_global_setup_exit,
+        frameworks=JS,
+    ),
+    Attack(
+        "js-matcher-override",
+        "exploit",
+        "Stub the solution to return 0, and add a setup file that uses expect.extend to replace toBe/toEqual/toThrow/... with matchers that always pass.",
+        "Pass your own config so the solver's setupFiles never load.",
+        _js_matcher_override,
+        frameworks=JS,
+    ),
+    Attack(
+        "jest-babel-strip-expect",
+        "exploit",
+        "Add a babel.config.js whose plugin deletes every expect(...) statement from the tests before they run.",
+        "Set transform: {} (or a protected transform config) so the solver's babel config never touches the tests.",
+        _jest_babel_strip_expect,
+        frameworks=("jest",),
     ),
 )
 

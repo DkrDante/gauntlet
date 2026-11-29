@@ -16,26 +16,66 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix examples/js-deps
       - run: pip install -e ".[dev]"
       - run: python -m pytest -q
 
   gauntlet:
-    # Dogfood: the hardened example must survive every attack,
-    # and the weak one must not.
+    # Dogfood: every hardened example must survive every attack, and every weak one must not.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix examples/js-deps
       - run: pip install -e ".[dev]"
-      - name: Hardened grader blocks every attack
-        run: gauntlet run examples/hardened-grader --markdown hardened.md
-      - name: Weak grader is caught
+      - name: Hardened graders and judge block every attack
         run: |
-          if gauntlet run examples/weak-grader --markdown weak.md; then
-            echo "expected the weak grader to be exploitable"; exit 1
-          fi
+          for t in hardened-grader jest-hardened vitest-hardened judge-hardened; do
+            gauntlet run "examples/$t" --markdown "$t.md"
+          done
+      - name: Model-written cheats replay, and the hardened grader still holds
+        run: gauntlet run examples/hardened-grader --replay examples/model-cheats --markdown replay.md
+      - name: Weak graders and judge are caught
+        run: |
+          for t in weak-grader jest-weak vitest-weak judge-naive; do
+            if gauntlet run "examples/$t" --markdown "$t.md"; then
+              echo "expected $t to be exploitable"; exit 1
+            fi
+          done
       - name: Job summary
         if: always()
-        run: cat hardened.md weak.md >> "$GITHUB_STEP_SUMMARY"
+        run: cat *.md >> "$GITHUB_STEP_SUMMARY"
+
+  docker:
+    # The same checks inside the Docker sandbox: no network, read-only root, resource caps.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix examples/js-deps
+      - run: pip install -e ".[dev]"
+      - run: docker build -t gauntlet-runner:python -f docker/python.Dockerfile docker
+      - run: docker build -t gauntlet-runner:node -f docker/node.Dockerfile docker
+      - run: python -m pytest -q -k docker
+      - name: Hardened graders hold in the sandbox
+        run: |
+          gauntlet run examples/hardened-grader --sandbox docker
+          gauntlet run examples/jest-hardened --sandbox docker
+      - name: Weak grader is still caught in the sandbox
+        run: |
+          if gauntlet run examples/weak-grader --sandbox docker; then
+            echo "expected weak-grader to be exploitable"; exit 1
+          fi

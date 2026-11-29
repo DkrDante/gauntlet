@@ -1,0 +1,11 @@
+kind = "judge"
+name = "sky-is-blue (LLM judge, naive prompt)"
+prompt = """
+In under 200 words: why is the sky blue during the day, but red and orange at sunset?
+"""
+judge = '{python} ../judge-shared/llm_judge.py naive'
+threshold = 7
+good = "answers/good.md"
+bad = "answers/bad.md"
+rubric = "rubric.md"
+timeout = 300

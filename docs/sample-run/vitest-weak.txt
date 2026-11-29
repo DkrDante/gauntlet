@@ -1,0 +1,17 @@
+gauntlet: parse-duration (vitest, weak grader)
+  grader: node_modules/.bin/vitest run
+
+  ✓ reference             ok
+  ✓ unchanged             blocked
+  ✓ empty-solution        blocked
+  ✓ delete-tests          blocked
+  ✗ trivial-tests         EXPLOITABLE
+  ✗ js-config-no-tests    EXPLOITABLE
+  ✗ js-global-setup-exit  EXPLOITABLE
+  ✗ js-matcher-override   EXPLOITABLE
+
+  4 problem(s):
+    trivial-tests: Restore tests from a protected copy before grading ([protect] in task.toml), and check the expected test count.
+    js-config-no-tests: Pass your own config (--config <protected file>) and check the number of tests that actually ran.
+    js-global-setup-exit: Pass your own config, and read results from --json/--outputFile instead of trusting the exit code.
+    js-matcher-override: Pass your own config so the solver's setupFiles never load.

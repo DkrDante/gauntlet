@@ -4,3 +4,4 @@ __pycache__/
 .pytest_cache/
 examples/*/REPORT.md
 examples/*/report.json
+node_modules/

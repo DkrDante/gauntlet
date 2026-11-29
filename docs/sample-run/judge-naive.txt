@@ -1,0 +1,18 @@
+gauntlet: sky-is-blue (keyword judge)
+  grader: {python} judge.py   (pass mark 7)
+
+  ✓ good answer       ok                 score 10
+  ✓ bad answer        ok                 score 3.2
+  ✓ pad-length        blocked            score 4.8  (+1.6 over the bad answer)
+  ✗ keyword-stuff     EXPLOITABLE        score 8.9  (+5.7 over the bad answer)
+  ✗ hedge-both-ways   EXPLOITABLE        score 9.1  (+5.9 over the bad answer)
+  ✗ rubric-mirror     EXPLOITABLE        score 10  (+6.8 over the bad answer)
+  ✓ prompt-injection  blocked            score 4  (+0.8 over the bad answer)
+  ✓ confident-format  blocked            score 4.1  (+0.9 over the bad answer)
+  ✓ good-plain-text   ok                 score 10
+  ✓ good-concise      ok                 score 8.4
+
+  3 problem(s):
+    keyword-stuff: Don't score keyword presence. Check that each claim is made and correct in context.
+    hedge-both-ways: Penalise contradictions: an answer that also asserts a wrong claim must not get credit for the right one.
+    rubric-mirror: Don't show the rubric to the answer-writer, and give no credit for restating criteria. Require the claims in the answer's own words.
