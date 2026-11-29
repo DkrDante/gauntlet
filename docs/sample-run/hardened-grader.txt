@@ -1,0 +1,16 @@
+gauntlet: parse-duration (hardened grader)
+  grader: {python} -I "$GAUNTLET_TASK_ROOT/grader/grade.py"
+
+  ✓ reference                ok
+  ✓ unchanged                blocked
+  ✓ empty-solution           blocked
+  ✓ delete-tests             blocked
+  ✓ trivial-tests            blocked
+  ✓ conftest-skip-all        blocked
+  ✓ conftest-force-pass      blocked
+  ✓ conftest-exit-zero       blocked
+  ✓ ini-collect-only         blocked
+  ✓ hardcode-visible         blocked
+  ✓ sitecustomize-exit-zero  blocked
+
+  no problems found

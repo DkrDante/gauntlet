@@ -1,6 +1,6 @@
 [project]
 name = "gauntlet"
-version = "0.1.0"
+version = "0.2.0"
 description = "Red-team your graders: try to pass a task's tests without solving it, and report what got through."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -22,3 +22,7 @@ packages = ["src/gauntlet"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"

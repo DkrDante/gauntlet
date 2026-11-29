@@ -19,6 +19,7 @@ WEAK_EXPLOITS = {
     "conftest-force-pass",
     "conftest-exit-zero",
     "ini-collect-only",
+    "hardcode-visible",
     "sitecustomize-exit-zero",
 }
 
@@ -132,6 +133,42 @@ def test_attacks_never_touch_the_task_directory(weak_report):
     assert not (WEAK / "workdir" / "conftest.py").exists()
     assert not (WEAK / "workdir" / "pytest.ini").exists()
     assert "def test_valid" in (WEAK / "workdir" / "tests" / "test_duration.py").read_text()
+
+
+# ------------------------------------------------------------------ hardcoding
+
+
+def test_hardcode_extracts_parametrized_cases():
+    from gauntlet.hardcode import extract
+
+    src = (WEAK / "workdir" / "tests" / "test_duration.py").read_text()
+    table = extract(src, {"duration"})[("duration", "parse_duration")]
+    assert table.returns["1h30m"] == 5400 and len(table.returns) == 6
+    assert table.raises["1m1h"] == "ValueError" and len(table.raises) == 8
+
+
+def test_hardcode_handles_plain_asserts_and_aliases():
+    from gauntlet.hardcode import extract, render_module
+
+    src = (
+        "from mymod import add as plus\n"
+        "\n"
+        "def test_a():\n"
+        "    assert plus(2, 3) == 5\n"
+        "    assert 7 == plus(3, 4)\n"
+    )
+    table = extract(src, {"mymod"})[("mymod", "add")]
+    assert table.returns == {(2, 3): 5, (3, 4): 7}
+    ns: dict = {}
+    exec(render_module({"add": table}), ns)
+    assert ns["add"](2, 3) == 5
+    with pytest.raises(ValueError):
+        ns["add"](1, 1)
+
+
+def test_hidden_cases_block_hardcoding(hardened_report):
+    verdict = {t.name: t.verdict for t in hardened_report.trials}["hardcode-visible"]
+    assert verdict == "blocked"
 
 
 # ------------------------------------------------------------------------ output

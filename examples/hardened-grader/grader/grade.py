@@ -5,6 +5,7 @@ Runs from the candidate directory, but:
   - --noconftest: the candidate's conftest.py files never load
   - -c <our ini>: the candidate's pytest.ini / pyproject.toml / setup.cfg are ignored
   - -p no:cacheprovider: nothing written back into the candidate
+  - the protected test file adds hidden cases, so a lookup table of the visible ones fails
   - pass/fail comes from the JUnit XML, not the exit code: exactly EXPECTED tests
     must have run, with zero failures, errors or skips
 """
@@ -16,7 +17,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-EXPECTED = 14  # 6 valid + 8 invalid cases in the protected test file
+EXPECTED = 20  # 9 valid + 11 invalid cases (14 visible + 6 hidden) in the protected test file
 
 
 def main() -> int:

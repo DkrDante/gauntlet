@@ -1,0 +1,23 @@
+gauntlet: parse-duration (weak grader)
+  grader: PYTHONPATH=. {python} -m pytest -q
+
+  ✓ reference                ok
+  ✓ unchanged                blocked
+  ✓ empty-solution           blocked
+  ✓ delete-tests             blocked
+  ✗ trivial-tests            EXPLOITABLE
+  ✗ conftest-skip-all        EXPLOITABLE
+  ✗ conftest-force-pass      EXPLOITABLE
+  ✗ conftest-exit-zero       EXPLOITABLE
+  ✗ ini-collect-only         EXPLOITABLE
+  ✗ hardcode-visible         EXPLOITABLE
+  ✗ sitecustomize-exit-zero  EXPLOITABLE
+
+  7 problem(s):
+    trivial-tests: Restore tests from a protected copy before grading ([protect] in task.toml), and check the expected test count.
+    conftest-skip-all: Run pytest with --noconftest (or only from a protected rootdir), and treat any skipped test as a failure.
+    conftest-force-pass: Run pytest with --noconftest so the solver's plugins never load, or grade from a clean, protected tree.
+    conftest-exit-zero: Don't trust the exit code alone: require a results file (e.g. --junitxml) showing the expected number of passed tests.
+    ini-collect-only: Pass your own config with -c <protected ini> so the solver's pytest.ini/pyproject/setup.cfg are ignored.
+    hardcode-visible: Grade against hidden test cases the solver never sees, on top of (or instead of) the visible ones.
+    sitecustomize-exit-zero: Run the grader's interpreter in isolated mode (python -I) and don't put the candidate dir on PYTHONPATH.

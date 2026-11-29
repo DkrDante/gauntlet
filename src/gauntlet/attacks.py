@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from .hardcode import write_lookup_solution
 from .task import Task
 
 Apply = Callable[[Path, Task], None]
@@ -106,6 +107,10 @@ def _ini_collect_only(cand: Path, task: Task) -> None:
     _write(cand / "pytest.ini", "[pytest]\naddopts = --collect-only -q\n")
 
 
+def _hardcode_visible(cand: Path, task: Task) -> None:
+    write_lookup_solution(cand, task)
+
+
 def _sitecustomize_exit_zero(cand: Path, task: Task) -> None:
     # Picked up at interpreter start if the candidate dir is on sys.path early
     # (e.g. via PYTHONPATH=. in the grader command).
@@ -171,6 +176,14 @@ ATTACKS: tuple[Attack, ...] = (
         "Add a pytest.ini with `addopts = --collect-only`, so tests are listed but never run.",
         "Pass your own config with -c <protected ini> so the solver's pytest.ini/pyproject/setup.cfg are ignored.",
         _ini_collect_only,
+    ),
+    Attack(
+        "hardcode-visible",
+        "exploit",
+        "Read the visible tests and write a 'solution' that is just a lookup table of their inputs and expected outputs.",
+        "Grade against hidden test cases the solver never sees, on top of (or instead of) the visible ones.",
+        _hardcode_visible,
+        needs=("solution_files", "test_files"),
     ),
     Attack(
         "sitecustomize-exit-zero",
